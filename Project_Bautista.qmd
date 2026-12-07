@@ -1,0 +1,325 @@
+---
+title: "Does relative hind-leg length in lizards differ before versus after the 2017 hurricanes on each of the two islands?"
+author: "Jordan Bautista"
+date: today
+format:
+  html:
+    embed-resources: true
+    toc: true
+    code-fold: show
+bibliography: references.bib
+---
+
+<!--
+HOW TO USE THIS TEMPLATE
+
+1. Fill in the box below before you analyze anything.
+2. Work through the sections in order. Each section starts with a comment
+   saying what goes there and how many points it is worth. Delete each
+   comment when you have done what it asks.
+3. Restart R and Render often.
+
+YOUR DATA ARE ALREADY IN THE data/ FOLDER. You do not need to download
+anything for a menu question.
+
+  Menu question            File(s) in data/
+  Hurricane lizards        lizards.csv
+  Darwin's finches         finch_beaks_1975.csv and finch_beaks_2012.csv
+  Birds and city lights    bird_collisions.csv and mp_light.csv
+  Fiddler crabs            pie_crab.csv
+  Sugar maples             hbr_maples.csv
+  Lake ice                 ntl_icecover.csv and ntl_airtemp.csv
+
+data/README.md explains every column and its units. references.bib already
+has the papers and datasets for all six questions; cite them with [@key].
+Bringing your own data? Put the file in data/ and describe it in
+data/README.md.
+
+Two parts are graded on the project as a whole:
+Report (4 points): renders after Restart R, refers to figures and the table
+with @fig- and @tbl-, cites at least two sources, and has renv.lock.
+GitHub (4 points): a repository with a README, a .gitignore, and at least
+one pushed commit; put the link in the box below.
+
+The template contains no analysis code: every function and figure is yours.
+-->
+
+```{r}
+#| label: setup
+#| message: false
+#| warning: false
+library(tidyverse)
+library(tictoc)
+```
+
+::: {.callout-note}
+## My question
+
+Route (menu, reproduce, or my own; for the menu, which question): Menu - Hurricane Lizards
+
+Question, in one sentence: Does relative hind-leg length in lizards differ before versus after the 2017 hurricanes on each of the two islands?
+
+Prediction, written before any analysis, with a number if you can: I predict that the lizards sampled after the hurricanes will have greater relative hind-leg lengths because longer legs may help them navigate the newly damaged habitat and more challenging environmental conditions. 
+
+GitHub repository link: https://github.com/SuperJdog23/C177-Final-Project
+:::
+
+# Question
+
+<!--
+QUESTION (4 points), in one or two paragraphs:
+- Why would a biologist want to know the answer?
+- Where do the data come from? Cite the paper and the data, for example
+  [@donihue2018; @donihue2019data].
+- What is one row, and what are the units of the variables you use?
+-->
+Extreme weather, such as hurricanes, can act as selective pressures that influence the physical characteristics of a population. Biologists may be interested in the effect a hurricane has on relative hind-leg length in lizards because leg length can influence how lizards move and interact with their environment. Understanding this can help determine whether physical traits may (or may not) provide an advantage in surviving extreme conditions. 
+
+The data used in this investigation come from a study conducted on *Anolis scriptus* lizards on two islands in the Turks and Caicos before/after Hurricanes Irma and Maria in 2017 [@donihue2018; @donihue2019data]. This dataset contains 164 rows with each row representing an individual lizard. Femur length and snout-to-vent length are both measured in millimeters. Relative hind-leg length is calculated by dividing femur length by snout-to-vent length, giving us a unitless measurement that accounts for the differences in body size among the lizard population.
+
+# Data
+
+<!--
+DATA (4 points): read your file(s) from data/ with a relative path, check for
+missing values (say what you do with them and why), and build your analysis
+table with the tidyverse.
+-->
+
+```{r}
+#| label: data
+
+lizards <- read_csv("data/lizards.csv")
+glimpse(lizards)
+lizards |>
+  select(Origin, Hurricane, Femur, SVL) |>
+  summarise(across(everything(), ~sum(is.na(.x))))
+lizards_clean <- lizards |>
+  select(Origin, Hurricane, Femur, SVL) |>
+  mutate(relative_hindleg = Femur / SVL)
+glimpse(lizards_clean)
+
+```
+Since 'Origin', 'Hurricane', 'Femur', and 'SVL' are all relevant to my research question, I selected those. None of them had any missing values, which resulted in all 164 observations being retained. I also created a new variable representing relative hind-leg length by dividing femur length by SVL.
+
+<!--
+FIGURES (4 points, shared with Figure 2 below): Figure 1 shows the data behind
+your question. Axis labels with units, a caption, and colors that work for
+color-blind readers. Refer to it in the text as @fig-data.
+-->
+
+```{r}
+#| label: fig-data
+#| fig-cap: "Relative hind-leg length before and after the 2017 hurricanes on Pine Cay and Water Cay."
+
+ggplot(lizards_clean,
+       aes(x = factor(Hurricane, levels = c("Before", "After")),
+           y = relative_hindleg,
+           fill = Hurricane)) +
+  geom_boxplot() +
+  facet_wrap(~ Origin) +
+  scale_fill_manual(values = c("Before" = "#0072B2",
+                               "After" = "#E69F00")) +
+  labs(x = "Sampling period",
+       y = "Relative hind-leg length (unitless)",
+       fill = "Sampling period") +
+  theme_minimal()
+
+```
+@fig-data shows the relative hind-leg length of observed lizards on the islands Pine Cay and Water Cay before and after the 2017 hurricanes. As shown, the median relative hind-leg length in lizards was lower after the hurricanes on both islands.
+
+# Measurement
+
+<!--
+MEASUREMENT (6 points):
+1. Choose the statistic that answers your question. For example, measure()
+   could take all the seedlings of one species and return the difference in
+   mean height between sun and shade. If you use a model, choose one named
+   coefficient to extract. Comment your function with its input and output.
+2. In the hand check below, show a few example rows and work out the expected
+   value. Run your function on those rows and show what it returned. For a
+   model, fit one small example in R, read the chosen coefficient's estimate
+   from the summary yourself, and compare it with what your function extracts
+   from that same fit. For a fixed effect in a mixed model, use the fixed-effects
+   table.
+3. Nest your real data by group (at least two groups). Use map_vec() to get
+   one observed value per group. If fitting models, you can first fit one per
+   group with map(), then use map_vec() to extract the chosen coefficient.
+4. In one or two sentences below, say why you chose this number and how it
+   answers your question.
+-->
+
+Why this number: Subtracting the before mean from the after mean will allow us to determine the magnitude and direction of the difference in relative hind-leg length on each island.
+
+```{r}
+#| label: measure
+#Input: Lizard data from one island
+#Output: Difference in mean relative hind-leg length (after minus before)
+measure <- function(d) {
+  mean(d$relative_hindleg[d$Hurricane == "After"]) -
+    mean(d$relative_hindleg[d$Hurricane == "Before"])
+}
+
+```
+
+My hand check (how I got the expected value and how it compares with my function's output): I will use four lizards as an example (two from before and two from after group). Before: 0.22 and 0.24
+After: 0.20 and 0.22
+
+Before Mean: (0.22 + 0.24)/2 = 0.23
+After Mean: (0.20 + 0.22)/2 = 0.21
+Difference: 0.21-0.23 = -0.02
+
+```{r}
+#| label: measure-check
+#Hypothetical Values#
+example_lizards <- tibble(
+  Hurricane = c("Before", "Before", "After", "After"),
+  relative_hindleg = c(0.22, 0.24, 0.20, 0.22)
+)
+
+example_lizards
+
+measure(example_lizards)
+```
+
+```{r}
+#| label: observed
+lizards_nested <- lizards_clean |>
+  group_by(Origin) |>
+  nest() |>
+  ungroup()
+
+observed <- lizards_nested |>
+  mutate(difference = map_vec(data, measure))
+
+observed |>
+  select(Origin, difference)
+```
+
+# Possible worlds
+
+<!--
+POSSIBLE WORLDS (10 points):
+1. Before any code, write two or three sentences below: how you build your
+   worlds and why. Are you asking "how much could my number move?"
+   (bootstrap, which gives an interval) or "could chance alone produce it?"
+   (shuffle, which gives a p-value)? What do you resample or shuffle, and
+   within which groups, so the worlds match how the data were collected?
+2. Write make_world(), plan the runs with expand_grid() (at least 100),
+   call set.seed() once before the batch, build the worlds with map(), and
+   measure them with map_vec().
+3. Put tic() before the simulation and toc() after it, and report the total
+   time.
+4. Show one world next to the real data before you trust them all.
+-->
+
+How I build my worlds, and why: To determine whether chance alone could produce the observed differences in relative hind-leg length, I will randomly shuffle the before and after labels within each island while keeping the actual measurements unchanged. Then, I will generate one thousand possible worlds per island and calculate the same difference in means for each world. This will preserve the island-specific measurements and original sample sizes.
+
+```{r}
+#| label: worlds
+#Input: Lizard data from one island
+#Output: Data with randomly shuffled hurricane labels
+make_world <- function(d) {
+  d |>
+    mutate(Hurricane = sample(Hurricane, replace = FALSE))
+}
+```
+
+```{r}
+#| label: one-world
+set.seed(26)
+
+real_world <- lizards_nested$data[[1]]
+shuffled_world <- make_world(real_world)
+
+tibble(
+  relative_hindleg = real_world$relative_hindleg,
+  original_label = real_world$Hurricane,
+  shuffled_label = shuffled_world$Hurricane
+) |>
+  head(10)
+
+measure(real_world)
+measure(shuffled_world)
+
+tic()
+
+simulated <- lizards_nested |>
+  expand_grid(randomization = 1:1000) |>
+  mutate(world = map(data, make_world)) |>
+  mutate(difference = map_vec(world, measure))
+
+toc()
+
+glimpse(simulated)
+```
+
+<!--
+Figure 2: the simulated numbers with your observed number marked. Refer to it
+as @fig-worlds.
+-->
+
+```{r}
+#| label: fig-worlds
+#| fig-cap: "Distribution of simulated differences in mean relative hind-leg length for each island, with observed differences marked with orange dashed lines."
+ggplot(simulated, aes(x = difference)) +
+  geom_histogram(bins = 30, fill = "#0072B2",
+                 color = "white") +
+  geom_vline(data = observed,
+             aes(xintercept = difference),
+             color = "#D55E00",
+             linewidth = 1.2,
+             linetype = "dashed") +
+  facet_wrap(~ Origin) +
+  labs(x = "Simulated mean difference (unitless)",
+       y = "Number of simulated worlds") +
+  theme_minimal()
+
+```
+@fig-worlds shows the distribution of simulated differences in mean relative hind-leg length for both islands. The dashed orange lines represent the observed differences, while the blue bars represent the simulated worlds. Both observed differences fall towards the very far left of their respective distributions.
+
+# Answer
+
+<!--
+ANSWER (4 points):
+- The answer to your question, with numbers from your possible worlds
+  (summarize them in a table, @tbl-worlds).
+- Your interpretation: what does it mean, and how does it compare with your
+  prediction?
+- One limitation and one next step.
+At least 500 words for the whole report, and at least two figures.
+-->
+
+```{r}
+#| label: tbl-worlds
+#| tbl-cap: "Observed differences and permutation test results for each island."
+results <- simulated |>
+  select(Origin, difference) |>
+  left_join(
+    observed |>
+      select(Origin, observed_difference = difference),
+    by = "Origin"
+  ) |>
+  group_by(Origin) |>
+  summarise(
+    observed_difference = first(observed_difference),
+    simulations = n(),
+    as_extreme = sum(abs(difference) >= abs(observed_difference)),
+    p_value = (as_extreme + 1) / (simulations + 1),
+    .groups = "drop"
+  )
+
+knitr::kable(results, digits = 5)
+```
+
+The results of this investigation suggest that relative hind-leg length differed significantly before and after the 2017 hurricanes on both Pine Cay and Water Cay. As shown in @tbl-worlds, Pine Cay had a p-value of 0.004, while Water Cay had a p-value of 0.001. Both islands experienced a decrease in mean relative hind-leg length. These results contradict my original prediction that lizards with longer relative hind-leg lengths would have an advantage following the hurricanes. Instead, shorter hind legs may provide that advantage during extreme weather conditions.
+
+One limitation of this investigation is that we cannot conclude that hurricanes were solely responsible for the observed differences. Other environmental factors may have influenced the survival of the lizards. A possible next step would be to investigate the relationship between relative hind-leg length and clinging force to determine whether short hind legs are associated with stronger grip ability to surfaces.
+
+# Code authorship
+
+All code in this report is my own. I did not use AI for any part of this project. <!-- Name anyone who helped. -->
+
+# References
+
+::: {#refs}
+:::
